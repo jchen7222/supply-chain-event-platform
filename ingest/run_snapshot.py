@@ -42,7 +42,10 @@ def _state():
 
 
 def _save_state(s):
-    json.dump(s, open(os.path.join(DATA, "state.json"), "w"), indent=1)
+    path = os.path.join(DATA, "state.json")
+    with open(path + ".tmp", "w") as f:
+        json.dump(s, f, indent=1)
+    os.replace(path + ".tmp", path)
 
 
 def main():

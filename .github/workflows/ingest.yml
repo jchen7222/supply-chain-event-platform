@@ -13,7 +13,7 @@ concurrency:
 jobs:
   snapshot:
     runs-on: ubuntu-latest
-    timeout-minutes: 20                      # a hung upstream must not burn six hours
+    timeout-minutes: 35                      # a hung upstream must not burn six hours
     permissions: {contents: write}
 
     # ── THE FIX ───────────────────────────────────────────────────────────────
@@ -30,25 +30,37 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: {python-version: "3.11"}
-      - run: pip install -r requirements.txt
+      - id: deps
+        run: pip install -r requirements.txt
 
-      # one step per source, so a red X names the source instead of "exit code 1"
+      # one step per source, so a red X names the source instead of "exit code 1".
+      # Each step, and the commit, runs even when an earlier source failed: these
+      # sources keep no history, so skipping them loses the day for good. A failed
+      # source still fails the job; nothing here uses continue-on-error.
       - name: snapshot — openFDA
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        timeout-minutes: 7
         run: python -m ingest.run_snapshot --live --source fda
       - name: snapshot — IMF
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        timeout-minutes: 7
         run: python -m ingest.run_snapshot --live --source imf
       - name: snapshot — NY Fed GSCPI
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        timeout-minutes: 7
         run: python -m ingest.run_snapshot --live --source gscpi
 
       - name: snapshot — ALFRED (only when the free key is configured)
-        if: env.FRED_API_KEY != ''            # now resolvable: env comes from the job
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && env.FRED_API_KEY != '' }}   # env comes from the job
+        timeout-minutes: 7
         run: python -m ingest.run_snapshot --live --source alfred
 
       - name: say so loudly when the key is absent
-        if: env.FRED_API_KEY == ''
+        if: ${{ !cancelled() && env.FRED_API_KEY == '' }}
         run: echo "::warning title=ALFRED skipped::FRED_API_KEY is not set; no vintage captured this run"
 
       - name: commit the appended history
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
           git config user.name  "manifest-bot"
           git config user.email "actions@users.noreply.github.com"

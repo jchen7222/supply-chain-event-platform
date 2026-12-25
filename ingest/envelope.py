@@ -14,6 +14,7 @@ Four decisions taken from the standard, cited in the README:
 We claim the envelope is modeled on EPCIS — we do not claim EPCIS experience."""
 import hashlib
 import json
+import os
 import uuid
 
 COLUMNS = ["seq", "event_id", "event_type", "source", "entity_id",
@@ -36,7 +37,6 @@ class EventLog:
 
     @classmethod
     def from_jsonl(cls, path):
-        import os
         log = cls()
         if os.path.exists(path):
             with open(path) as f:
@@ -129,6 +129,10 @@ class EventLog:
             [[e[c] for c in COLUMNS] for e in self.events])
 
     def to_jsonl(self, path):
-        with open(path, "w") as f:
+        # Write beside, then swap: a run killed mid-write must not leave a
+        # truncated history for the workflow's commit step to pick up.
+        tmp = f"{path}.tmp"
+        with open(tmp, "w") as f:
             for e in self.events:
                 f.write(json.dumps(e) + "\n")
+        os.replace(tmp, path)

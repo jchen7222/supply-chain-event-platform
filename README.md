@@ -8,7 +8,7 @@
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                                   # ingests fixtures, builds dbt, asserts 72
+python -m pytest -q                                   # ingests fixtures, builds dbt, asserts 78
 python -m ingest.run_snapshot --fixtures              # or run the pipeline directly
 cd dbt && dbt build --profiles-dir profiles           # folds + marts + schema tests
 ```
@@ -153,9 +153,9 @@ Fixtures here are shaped per the USITC JSON export and labelled as fixtures — 
 
 `dbt/models/generated/source_event_counts.sql` is written **by the registry seed at compile time** — a jinja loop over `seeds/registry.csv`. Adding a source adds its block with no model edit; `tests/test_dbt_folds.py` asserts the generated model always covers exactly the sources in the raw log.
 
-## Tests (72 passing, 1 live-keyed skip)
+## Tests (78 passing, 1 live-keyed skip)
 
-Client layer: retry-then-success with exponential backoff; circuit opens and fails fast (zero further calls); response cache prevents repeat calls; pagination walks pages and stops. Envelope: append-only; same-`event_id`-only-via-ErrorDeclaration (also enforced as a dbt singular test); rescission is **as-of-aware**; **idempotent replay** — re-running the same fixtures appends zero events (exact-replay natural keys plus unchanged-observation hash checks), a test, not a hope. ALFRED: every vintage reproduced by the fold; late-added observation absent before its vintage; revision changes value between vintages; live variant when `FRED_API_KEY` is set. openFDA: ISO normalization + logging; hash-diff silence on no change; mutation caught. IMF: decomposition sums; attribution > valuation; `ZeroSeriesError` on the trap. GSCPI: magic sniff; full history; revision memory. Pharma: drill locates every lot; as-of shows belief (depot) vs fact (pharmacy); replay is a no-op. dbt: current-state uniqueness; history chain sanity; generated-model coverage; decomposition-sum and event-id-rule singular tests; **point-in-time == vintage archive, through dbt**.
+Client layer: retry-then-success with exponential backoff; default retries outlast a one-minute outage; circuit opens and fails fast (zero further calls); response cache prevents repeat calls; pagination walks pages and stops. Envelope: append-only; same-`event_id`-only-via-ErrorDeclaration (also enforced as a dbt singular test); rescission is **as-of-aware**; **idempotent replay** — re-running the same fixtures appends zero events (exact-replay natural keys plus unchanged-observation hash checks), a test, not a hope. ALFRED: every vintage reproduced by the fold; late-added observation absent before its vintage; revision changes value between vintages; live variant when `FRED_API_KEY` is set. openFDA: ISO normalization + logging; hash-diff silence on no change; mutation caught. IMF: decomposition sums; attribution > valuation; `ZeroSeriesError` on the trap. GSCPI: magic sniff; full history; revision memory. Pharma: drill locates every lot; as-of shows belief (depot) vs fact (pharmacy); replay is a no-op. dbt: current-state uniqueness; history chain sanity; generated-model coverage; decomposition-sum and event-id-rule singular tests; **point-in-time == vintage archive, through dbt**. Ingest workflow: one failed source still turns the run red but no longer skips the other sources or the commit.
 
 ## Portability
 

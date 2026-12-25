@@ -53,3 +53,27 @@ def test_openfda_pagination_walks_pages_and_stops():
                         sleep_fn=lambda s: None)
     got = list(paginate_openfda(c, "https://api.fda.gov/drug/x.json", page_size=3))
     assert [r["i"] for r in got] == [0, 1, 2, 3]
+
+
+def test_default_retries_outlast_a_short_upstream_outage():
+    """2026-12-22: api.imf.org refused connections and the whole retry budget
+    was 1.5 seconds of waiting. The defaults must ride out a minute."""
+    slept = []
+    def down_for_a_minute(url):
+        if sum(slept) < 60:
+            raise ConnectionRefusedError(111, "Connection refused")
+        return b"back"
+    c = ResilientClient("t", transport=down_for_a_minute, rate_limit_s=0,
+                        sleep_fn=slept.append)
+    assert c.get("http://x") == b"back"
+
+
+def test_a_lasting_outage_still_raises_and_does_not_sleep_after_the_last_try():
+    slept = []
+    def down(url):
+        raise ConnectionRefusedError(111, "Connection refused")
+    c = ResilientClient("t", transport=down, max_retries=3, backoff_s=1,
+                        rate_limit_s=0, sleep_fn=slept.append)
+    with pytest.raises(ConnectionRefusedError):
+        c.get("http://x")
+    assert c.calls == 3 and slept == [1, 2]
