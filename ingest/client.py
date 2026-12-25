@@ -19,7 +19,10 @@ class CircuitOpen(RuntimeError):
 
 
 class ResilientClient:
-    def __init__(self, source, transport=None, max_retries=3, backoff_s=0.5,
+    # Defaults wait 5+10+20+40 = 75 s across five tries. The old 0.5+1 s budget
+    # lost whole days to blips (openFDA HTTP 500 on 2026-10-24, IMF connection
+    # refused on 2026-12-22). A lasting outage still raises.
+    def __init__(self, source, transport=None, max_retries=5, backoff_s=5,
                  rate_limit_s=0.6, cache_dir=None, fail_threshold=3,
                  sleep_fn=time.sleep):
         self.source = source
@@ -69,7 +72,8 @@ class ResilientClient:
                 return body
             except Exception as e:                          # noqa: BLE001
                 err = e
-                self.sleep_fn(self.backoff_s * (2 ** attempt))
+                if attempt < self.max_retries - 1:
+                    self.sleep_fn(self.backoff_s * (2 ** attempt))
         self.failures += 1
         if self.failures >= self.fail_threshold:
             self.open = True
