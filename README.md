@@ -171,4 +171,4 @@ suite skips its live variant — every other assertion still runs.
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE). All data here is public (openFDA, IMF, NY Fed, ALFRED) or synthetic; nothing proprietary lives in this repository.
+[PolyForm Noncommercial 1.0.0](LICENSE). Free to use, change and share for noncommercial purposes; commercial use needs separate permission from the author. The licence covers the code; public source data keeps its own terms. All data here is public (openFDA, IMF, NY Fed, ALFRED) or synthetic; nothing proprietary lives in this repository.
